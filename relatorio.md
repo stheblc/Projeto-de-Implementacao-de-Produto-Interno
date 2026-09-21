@@ -60,14 +60,14 @@ No laço mais interno (sobre `j`):
 
 | Item | Jaryson | Clara | Sthefanny |
 |---|---|---|---|
-| CPU | Intel Core i5-12450HX (12th Gen, Alder Lake) | TODO | TODO |
-| Núcleos/Threads | 12 CPUs lógicas | TODO | TODO |
-| Cache L1d | 288 KiB (48 KiB × 6) | TODO | TODO |
-| Cache L2 | 7.5 MiB | TODO | TODO |
-| Cache L3 | 12 MiB | TODO | TODO |
-| Extensões SIMD | SSE4.2, AVX2, FMA (ver `specs/cpu_info_Jaryson.txt`) | TODO | TODO |
-| RAM | ver `specs/ram_info_Jaryson.txt` | TODO | TODO |
-| GCC | ver `specs/gcc_info_Jaryson.txt` | TODO | TODO |
+| CPU | Intel Core i5-12450HX (12th Gen, Alder Lake) | AMD Ryzen 5 5600G with Radeon Graphics (Zen 3, Family 25) | TODO |
+| Núcleos/Threads | 12 CPUs lógicas | 6 Cores / 12 Threads | TODO |
+| Cache L1d | 288 KiB (48 KiB × 6) | 192 KiB (32 KiB × 6) | TODO |
+| Cache L2 | 7.5 MiB | 3 MiB (512 KiB × 6) | TODO |
+| Cache L3 | 12 MiB | 16 MiB (1 instância) | TODO |
+| Extensões SIMD | SSE4.2, AVX2, FMA (ver `specs/cpu_info_Jaryson.txt`) | SSE4.2, AVX2, FMA, SHA (ver specs/cpu_info_Clara.txt) | TODO |
+| RAM | ver `specs/ram_info_Jaryson.txt` | 7.7 GiB Total (ver specs/ram_info_Clara.txt) | TODO |
+| GCC | ver `specs/gcc_info_Jaryson.txt` | gcc 15.2.0 (ver specs/gcc_info_Clara.txt) | TODO |
 
 ### 3.2 GFLOPS por alvo e por máquina
 
@@ -83,7 +83,16 @@ convertida em GFLOPS = 2·M·K·N / (TEMPO_COMP · 10⁹).
 | o3 | 18.37 | 8.31 | 7.97 |
 | fast | 23.74 | 11.49 | 9.83 |
 
-**Clara:** TODO | **Sthefanny:** TODO
+**Clara** (fonte: `maquinas/Clara/benchmark_Clara.csv`):
+
+| Alvo | 1000³ | 2000³ | 4000³ |
+|---|---|---|---|
+| base (-O0) | 1.29 | 1.28 | 1.27 |
+| o2 | 6.52 | 5.63 | 5.26 |
+| o3 | 22.40 | 10.60 | 8.03 |
+| fast | 34.23 | 12.70 | 10.10 | 
+
+| **Sthefanny:** TODO
 
 > **TODO:** gráfico de barras (4 alvos × 3 máquinas).
 
@@ -91,6 +100,8 @@ convertida em GFLOPS = 2·M·K·N / (TEMPO_COMP · 10⁹).
 GFLOPS, mas em 2000³/4000³ a vantagem sobre o `o3` cai — indício de
 limitação por largura de banda de memória quando as matrizes excedem a
 cache L3 (12 MiB), não por throughput computacional.
+
+**Observações preliminares (Clara (AMD Ryzen 5 5600G)):** Em 1000³, a microarquitetura Zen 3 atinge um pico de **34,23 GFLOPS** no alvo `fast` (superando o `o3` de 22,40 GFLOPS graças às instruções AVX2 e FMA3). Contudo, à medida que o tamanho da matriz escala para 2000³ e 4000³, o desempenho cai para **12,70 GFLOPS** e **10,10 GFLOPS**. O mesmo fenómeno de afunilamento em memória ocorre quando o volume de dados excede a capacidade da cache L3 (16 MiB).
 
 ---
 
@@ -172,7 +183,45 @@ unrolling.
 
 ### 4.2 Máquina da Clara
 
-> TODO
+Artefactos gerados em `maquinas/Clara/asm/`:
+
+- `asm_base_Clara.s` / `asm_fast_Clara.s` (objdump com sintaxe Intel)
+- `asm_base_anotado_Clara.s` / `asm_fast_anotado_Clara.s` (GCC `-S -fverbose-asm`)
+
+#### Evidências objetivas no binário `matmul_fast`:
+
+- **Ajuste Microarquitetural:** O GCC identificou a arquitetura nativa como `-march=znver3` (microarquitetura AMD Zen 3).
+- **Instruções Vetoriais e FMA:**
+  - Uso intensivo dos registradores **YMM de 256 bits** (`ymm0`–`ymm15`), operando sobre **8 floats** simultaneamente (`YMMWORD PTR`).
+  - Emissão de instruções Fused Multiply-Add da extensão FMA3 (`vfmadd213ps` e `vfmadd132ps`), fundindo as etapas de multiplicação e adição numa única instrução de hardware.
+  - Carregamento e difusão do escalar `aik` com a instrução `vbroadcastss ymm5, xmm1`.
+- **Comportamento em `matmul_base`:**
+  - Ausência total de instruções SIMD vetoriais no laço principal.
+  - Operações estritamente escalares em precisão simples (`movss`, `mulss`, `addss`), com constantes acessos à pilha (`[rbp - offset]`) a cada iteração.
+
+---
+
+#### Análise do laço mais interno (`src/matmul.c:79` — `crow[j] += aik * brow[j];`)
+
+**`matmul_base` (`-O0`) — `asm_base_anotado_Clara.s` (Linhas 309–331):**
+
+```asm
+mov     rax, QWORD PTR -240[rbp]        # Recarrega o índice j da pilha
+lea     rdx, 0[0+rax*4]                 # Calcula offset (j * 4 bytes)
+mov     rax, QWORD PTR -104[rbp]        # Recarrega o ponteiro crow
+add     rax, rdx
+movss   xmm1, DWORD PTR [rax]           # Lê crow[j] (1 float)
+
+mov     rax, QWORD PTR -240[rbp]        # Recarrega o índice j novamente
+lea     rdx, 0[0+rax*4]                 # Calcula offset de brow (j * 4)
+mov     rax, QWORD PTR -112[rbp]        # Recarrega o ponteiro base de 'brow' da pilha
+add     rax, rdx                        # Soma ponteiro base + offset
+movss   xmm0, DWORD PTR [rax]           # Lê brow[j] (1 float)
+
+mulss   xmm0, DWORD PTR -268[rbp]       # aik * brow[j] (aik lido da pilha)
+addss   xmm0, xmm1                      # crow[j] + (aik * brow[j])
+movss   DWORD PTR [rax], xmm0           # Grava o resultado em crow[j]
+add     QWORD PTR -240[rbp], 1          # j++ (atualiza o contador na pilha)
 
 ### 4.3 Máquina da Sthefanny
 
