@@ -1,29 +1,72 @@
 /**
- * bin2csv.c - Utilitário de conversão BIN -> CSV
- *
- * Formato BIN (docs/Projeto_Implementacao_Produto_Interno.md:27-37):
- *   Header 16 bytes: uint64_t M + uint64_t N
- *   Payload M*N*4 bytes: floats row-major
- *
- * Formato CSV (docs/Projeto_Implementacao_Produto_Interno.md:20-25):
- *   Linha 1: M,N
- *   Linhas seguintes: N floats com %.6f separados por vírgula
+ * bin2csv.c - Converte matriz do formato binário proprietário (.bin)
+ * para o formato texto (.csv).
  *
  * Uso: ./bin2csv <entrada.bin> <saida.csv>
- * Requisito: leitura do header 16 bytes + fread do bloco contíguo
  *
- * TODO: implementar - arquivo estrutura criado, lógica pendente
+ * Lê o cabeçalho de 16 bytes, carrega o bloco contíguo via fread
+ * (matrix_load_bin) e exporta no formato CSV padronizado:
+ *   Linha 1: "M,N\n"; linhas seguintes com N valores "%.6f"
+ *   separados por vírgula, sem espaços (docs/Projeto_...md:20-25).
  */
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
 
-int main(int argc, char *argv[]) {
+#include "matrix.h"
+
+int main(int argc, char *argv[])
+{
     if (argc != 3) {
         fprintf(stderr, "Uso: %s <entrada.bin> <saida.csv>\n", argv[0]);
         return 1;
     }
-    // TODO: implementar leitura BIN e exportação CSV
-    fprintf(stderr, "bin2csv: não implementado ainda\n");
-    return 1;
+
+    matrix_t mat;
+    if (matrix_load_bin(argv[1], &mat) != 0)
+        return 1;
+
+    FILE *out = fopen(argv[2], "w");
+    if (out == NULL) {
+        fprintf(stderr, "bin2csv: não foi possível criar '%s'\n", argv[2]);
+        matrix_free(&mat);
+        return 1;
+    }
+
+    /* Linha 1: dimensões. */
+    fprintf(out, "%llu,%llu\n",
+            (unsigned long long)mat.rows, (unsigned long long)mat.cols);
+
+    /* Linhas 2..M+1: monta cada linha em buffer e grava com uma fwrite,
+       evitando uma chamada de E/S por valor. */
+    const size_t field = 14; /* "%.6f" com margem para sinal e inteiro */
+    char *line = (char *)malloc((size_t)mat.cols * field + 1);
+    if (line == NULL) {
+        fprintf(stderr, "bin2csv: falha de alocação do buffer de linha\n");
+        fclose(out);
+        matrix_free(&mat);
+        return 1;
+    }
+
+    for (uint64_t i = 0; i < mat.rows; i++) {
+        char *w = line;
+        for (uint64_t j = 0; j < mat.cols; j++) {
+            if (j > 0)
+                *w++ = ',';
+            w += sprintf(w, "%.6f", (double)mat.data[i * mat.cols + j]);
+        }
+        *w++ = '\n';
+        if (fwrite(line, 1, (size_t)(w - line), out) != (size_t)(w - line)) {
+            fprintf(stderr, "bin2csv: falha ao escrever linha %llu\n",
+                    (unsigned long long)(i + 2));
+            free(line);
+            fclose(out);
+            matrix_free(&mat);
+            return 1;
+        }
+    }
+
+    free(line);
+    fclose(out);
+    matrix_free(&mat);
+    return 0;
 }
