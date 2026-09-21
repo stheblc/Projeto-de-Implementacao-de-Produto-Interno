@@ -1,19 +1,21 @@
-/**
- * matrix.h - Definições auxiliares para matrizes row-major contíguas
- *
- * Previsto em docs/Projeto_Implementacao_Produto_Interno.md:201-202
- * " ... (módulos auxiliares .c e .h)"
- *
- * TODO: definir struct, helpers de alocação alinhada, I/O binário/csv
- *       sem implementar ainda - apenas esqueleto para normalizar includes
- */
+
 #ifndef MATRIX_H
 #define MATRIX_H
 
 #include <stdint.h>
-#include <stddef.h>
+#include <stdio.h>
 
-// TODO: definir estrutura e protótipos
-// typedef struct { uint64_t M, N; float *data; } matrix_t;
+#define MATRIX_ALIGN 64
 
-#endif // MATRIX_H
+typedef struct {
+    uint64_t rows;  
+    uint64_t cols;  
+    float   *data;   
+} matrix_t;
+
+float *matrix_alloc_aligned(uint64_t rows, uint64_t cols);
+void matrix_free(matrix_t *m);
+int matrix_load_bin(const char *path, matrix_t *m);
+int matrix_store_bin(const char *path, const matrix_t *m);
+
+#endif
