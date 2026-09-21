@@ -111,8 +111,64 @@ Evidências objetivas no binário `matmul_fast`:
 - No `matmul_base`, **zero** instruções vetoriais: o laço interno opera
   escalar com acessos à pilha (`mov [rbp - offset], ...`).
 
-> **WIP (Jaryson):** isolar o laço mais interno lado a lado
-> (`asm_base` vs `asm_fast`) e comentar a ação do otimizador.
+#### Laço mais interno: `src/matmul.c:79` — `crow[j] += aik * brow[j];`
+
+**`matmul_base` (`-O0 -g0`)** — `asm_base_anotado_Jaryson.s`, linhas 303–333:
+
+```asm
+mov   rax, QWORD PTR -240[rbp]      # recarrega j da pilha
+lea   rdx, 0[0+rax*4]               # offset j*4 bytes
+mov   rax, QWORD PTR -104[rbp]      # recarrega ponteiro crow da pilha
+add   rax, rdx
+movss xmm1, DWORD PTR [rax]         # lê crow[j]  (1 float)
+mov   rax, QWORD PTR -240[rbp]      # recarrega j da pilha novamente
+lea   rdx, 0[0+rax*4]
+mov   rax, QWORD PTR -112[rbp]      # recarrega brow da pilha
+add   rax, rdx
+movss xmm0, DWORD PTR [rax]         # lê brow[j]  (1 float)
+mulss xmm0, DWORD PTR -268[rbp]     # aik * brow[j] (aik lido da pilha)
+addss xmm0, xmm1                    # + crow[j]
+movss DWORD PTR [rax], xmm0         # grava 1 float
+add   QWORD PTR -240[rbp], 1        # j++ (na pilha)
+```
+
+**`matmul_fast` (`-O3 -march=native -ffast-math -funroll-loops`)** —
+`asm_fast_anotado_Jaryson.s`, linhas 313–344:
+
+```asm
+vmovups     ymm6, YMMWORD PTR [rdx]         # lê 8 floats de brow de uma vez
+vfmadd213ps ymm6, ymm15, YMMWORD PTR [rax]  # crow[0:8] += aik * brow[0:8]
+vmovups     YMMWORD PTR [rax], ymm6         # grava 8 floats de uma vez
+# ... padrão repetido nos rótulos .L94, .L93, .L92, .L91, .L90, .L89
+```
+
+**Análise da ação do otimizador:**
+
+1. **Pilha vs. registradores:** no `-O0`, cada iteração processa **1
+   float** e realiza cerca de **8 acessos à memória** — `j`, `crow`,
+   `brow` e `aik` são todos relidos da pilha (`[rbp - offset]`) a cada
+   volta do laço. O `-O0` executa o código-fonte literalmente, sem manter
+   valores em registradores.
+2. **Vetorização AVX2:** no `-fast`, o corpo usa registradores `ymm`
+   (`YMMWORD PTR` = 32 bytes = **8 floats por instrução**). O registrador
+   `ymm15` contém o escalar `aik` replicado 8 vezes *broadcast*,
+   carregado uma única vez por iteração do laço `k`.
+3. **Fusão FMA:** `vfmadd213ps ymm6, ymm15, mem` computa
+   `ymm6 = (ymm15 × mem) + ymm6` em **uma única instrução**, substituindo
+   o par `mulss`/`addss` — metade da latência e o dobro de FLOPs por
+   ciclo. Habilitada por `-march=native` (a CPU possui FMA3) em conjunto
+   com `-ffast-math`, que relaxa a associatividade estrita de ponto
+   flutuante.
+4. **Desenrolamento:** os rótulos `.L89`–`.L94` repetem o
+   mesmo corpo 6 vezes em sequência (efeito de `-funroll-loops`),
+   amortizando o teste de parada do laço e mantendo o pipeline cheio.
+
+**Conclusão quantitativa:** a mesma linha-fonte virou 13 instruções
+escalares com ~8 acessos à pilha por float no `-O0`, e 3 instruções
+processando 8 floats cada no `-fast`. Isso explica o salto medido de
+**1,78 para 23,74 GFLOPS** em 1000³: ~8× pela vetorização AVX2, ganho
+adicional pela fusão FMA e eliminação do overhead de controle pelo
+unrolling.
 
 ### 4.2 Máquina da Clara
 
