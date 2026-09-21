@@ -1,0 +1,13 @@
+.vscode
+/csv2bin
+/bin2csv
+/matmul_base
+/matmul_o2
+/matmul_o3
+/matmul_fast
+
+*.bin
+*.csv
+!maquinas/*/benchmark_*.csv
+
+.bench_data/
