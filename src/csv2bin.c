@@ -1,9 +1,19 @@
 
+#define _POSIX_C_SOURCE 199309L
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
+#include <time.h>
 
 #include "matrix.h"
+
+static inline double obter_tempo_segundos(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
 
 static char *read_entire_file(const char *path, size_t *out_size)
 {
@@ -43,6 +53,8 @@ int main(int argc, char *argv[])
         fprintf(stderr, "Uso: %s <entrada.csv> <saida.bin>\n", argv[0]);
         return 1;
     }
+
+    double t_leitura_inicio = obter_tempo_segundos();
 
     size_t csv_size = 0;
     char *buf = read_entire_file(argv[1], &csv_size);
@@ -112,10 +124,18 @@ int main(int argc, char *argv[])
     }
     free(buf);
 
+    double t_leitura_fim = obter_tempo_segundos();
+
     if (matrix_store_bin(argv[2], &mat) != 0) {
         matrix_free(&mat);
         return 1;
     }
+
+    double t_escrita_fim = obter_tempo_segundos();
+
+    printf("TEMPO_LEITURA_CSV: %.6f | TEMPO_ESCRITA_BIN: %.6f\n",
+           t_leitura_fim - t_leitura_inicio,
+           t_escrita_fim - t_leitura_fim);
 
     matrix_free(&mat);
     return 0;

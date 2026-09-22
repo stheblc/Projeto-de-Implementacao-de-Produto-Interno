@@ -9,10 +9,20 @@
  *   Linha 1: "M,N\n"; linhas seguintes com N valores "%.6f"
  *   separados por vírgula, sem espaços (docs/Projeto_...md:20-25).
  */
+#define _POSIX_C_SOURCE 199309L
+
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 #include "matrix.h"
+
+static inline double obter_tempo_segundos(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
 
 int main(int argc, char *argv[])
 {
@@ -21,9 +31,13 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    double t_leitura_inicio = obter_tempo_segundos();
+
     matrix_t mat;
     if (matrix_load_bin(argv[1], &mat) != 0)
         return 1;
+
+    double t_leitura_fim = obter_tempo_segundos();
 
     FILE *out = fopen(argv[2], "w");
     if (out == NULL) {
@@ -67,6 +81,13 @@ int main(int argc, char *argv[])
 
     free(line);
     fclose(out);
+
+    double t_escrita_fim = obter_tempo_segundos();
+
+    printf("TEMPO_LEITURA_BIN: %.6f | TEMPO_ESCRITA_CSV: %.6f\n",
+           t_leitura_fim - t_leitura_inicio,
+           t_escrita_fim - t_leitura_fim);
+
     matrix_free(&mat);
     return 0;
 }
