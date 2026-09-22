@@ -40,17 +40,47 @@ No laço mais interno (sobre `j`):
 
 ## 2. Comparativo de E/S (CSV vs. Binário)
 
-> **TODO:** medir tempos de carga/escrita de matrizes 1000×1000,
-> 2000×2000 e 4000×4000 nos dois formatos (usar `csv2bin`/`bin2csv`
-> cronometrados e comparar com o `TEMPO_IO` do `matmul`).
+Metodologia: os conversores `csv2bin` e `bin2csv` foram instrumentados
+com `clock_gettime(CLOCK_MONOTONIC)` — a mesma função
+`obter_tempo_segundos()` do motor — separando as fases de leitura e
+escrita de cada um. O `csv2bin` fornece **Leitura CSV** (carga do
+arquivo + parsing `strtof`) e **Escrita BIN** (`matrix_store_bin`); o
+`bin2csv` fornece **Leitura BIN** (`matrix_load_bin`) e **Escrita CSV**
+(formatação `sprintf` + `fwrite`). Medições com 3 repetições sobre a
+mesma matriz A determinística do benchmark (seed 42), na máquina do
+Jaryson; valores abaixo são a mediana
+(fonte: `maquinas/Jaryson/io_benchmark_Jaryson.csv`).
 
 | Ordem | Leitura CSV (s) | Leitura BIN (s) | Escrita CSV (s) | Escrita BIN (s) |
 |---|---|---|---|---|
-| 1000 | | | | |
-| 2000 | | | | |
-| 4000 | | | | |
+| 1000 | 0.238 | 0.045 | 2.440 | 0.080 |
+| 2000 | 0.568 | 0.072 | 6.801 | 0.124 |
+| 4000 | 2.090 | 0.562 | 14.246 | 0.582 |
 
-> **WIP:** gráfico comparativo.
+**Análise.** O formato binário é superior nas quatro operações, e a
+diferença é estrutural, não apenas de volume:
+
+- **Leitura:** o binário carrega o bloco contíguo com um único `fread`
+  (custo proporcional ao *payload*: 4 MB em 1000², 64 MB em 4000²). O
+  CSV exige varrer o texto e converter cada um dos `D²` valores com
+  `strtof` — o parsing domina o tempo, não o disco. Razão CSV/BIN de
+  ~4× a ~8×.
+- **Escrita:** a assimetria é ainda maior (~24× a ~55×), pois cada
+  elemento passa por `sprintf("%.6f")` — formatação de ponto flutuante
+  para texto é substancialmente mais custosa que o parsing —, além de
+  gerar um arquivo ~3,3× maior que o binário (14 bytes/valor vs.
+  4 bytes/valor).
+- **Validação cruzada:** a soma `2 × Leitura BIN + Escrita BIN` (o
+  `matmul` lê A e B e escreve C) estima ~0,17 s em 1000³ e ~1,71 s em
+  4000³, compatível em ordem de grandeza com o `TEMPO_IO` mediano do
+  benchmark principal (~0,09 s e ~1,07 s, respectivamente), que se
+  beneficia do cache de páginas do SO após repetições consecutivas.
+
+Conclusão parcial: em 4000³, a E/S em CSV custaria ~16,3 s no total
+contra ~1,7 s em binário — daí a decisão da especificação de restringir
+o motor `matmul` ao formato binário, relegando o CSV à interoperação.
+
+
 
 ---
 
