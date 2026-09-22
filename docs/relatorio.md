@@ -90,14 +90,14 @@ o motor `matmul` ao formato binário, relegando o CSV à interoperação.
 
 | Item | Jaryson | Clara | Sthefanny |
 |---|---|---|---|
-| CPU | Intel Core i5-12450HX (12th Gen, Alder Lake) | AMD Ryzen 5 5600G with Radeon Graphics (Zen 3, Family 25) | TODO |
-| Núcleos/Threads | 12 CPUs lógicas | 6 Cores / 12 Threads | TODO |
-| Cache L1d | 288 KiB (48 KiB × 6) | 192 KiB (32 KiB × 6) | TODO |
-| Cache L2 | 7.5 MiB | 3 MiB (512 KiB × 6) | TODO |
-| Cache L3 | 12 MiB | 16 MiB (1 instância) | TODO |
-| Extensões SIMD | SSE4.2, AVX2, FMA (ver `specs/cpu_info_Jaryson.txt`) | SSE4.2, AVX2, FMA, SHA (ver specs/cpu_info_Clara.txt) | TODO |
-| RAM | ver `specs/ram_info_Jaryson.txt` | 7.7 GiB Total (ver specs/ram_info_Clara.txt) | TODO |
-| GCC | ver `specs/gcc_info_Jaryson.txt` | gcc 15.2.0 (ver specs/gcc_info_Clara.txt) | TODO |
+| CPU | Intel Core i5-12450HX (12th Gen, Alder Lake) | AMD Ryzen 5 5600G with Radeon Graphics (Zen 3, Family 25) | AMD Ryzen 7 5700U with Radeon Graphics |
+| Núcleos/Threads | 12 CPUs lógicas | 6 Cores / 12 Threads | 8 Cores / 16 Threads |
+| Cache L1d | 288 KiB (48 KiB × 6) | 192 KiB (32 KiB × 6) | 256 KiB (32 KiB × 8) |
+| Cache L2 | 7.5 MiB | 3 MiB (512 KiB × 6) | 4 MiB (512 KiB × 8) |
+| Cache L3 | 12 MiB | 16 MiB (1 instância) | 4 MiB (1 instância) |
+| Extensões SIMD | SSE4.2, AVX2, FMA (ver `specs/cpu_info_Jaryson.txt`) | SSE4.2, AVX2, FMA, SHA (ver specs/cpu_info_Clara.txt) | AVX, AVX2, FMA (ver `specs/cpu_info_Sthefanny.txt`) |
+| RAM | ver `specs/ram_info_Jaryson.txt` | 7.7 GiB Total (ver specs/ram_info_Clara.txt) | 5.5 GiB Total (WSL; ver `specs/ram_info_Sthefanny.txt`) |
+| GCC | ver `specs/gcc_info_Jaryson.txt` | gcc 15.2.0 (ver specs/gcc_info_Clara.txt) | gcc 15.2.0 (ver `specs/gcc_info_Sthefanny.txt`) |
 
 ### 3.2 GFLOPS por alvo e por máquina
 
@@ -122,9 +122,16 @@ convertida em GFLOPS = 2·M·K·N / (TEMPO_COMP · 10⁹).
 | o3 | 22.40 | 10.60 | 8.03 |
 | fast | 34.23 | 12.70 | 10.10 | 
 
-| **Sthefanny:** TODO
+**Sthefanny** (fonte: `maquinas/Sthefanny/benchmark_Sthefanny.csv`):
 
-> **TODO:** gráfico de barras (4 alvos × 3 máquinas).
+| Alvo | 1000³ | 2000³ | 4000³ |
+|---|---|---|---|
+| base (-O0) | 0.47 | 0.47 | 0.48 |
+| o2 | 2.54 | 2.48 | 2.39 |
+| o3 | 6.47 | 5.31 | 5.41 |
+| fast | 8.62 | 6.66 | 6.63 |
+
+![Comparação de GFLOPS por alvo e máquina para matrizes 1000³](image.png)
 
 **Observações preliminares (Jaryson):** em 1000³ o `fast` atinge ~24
 GFLOPS, mas em 2000³/4000³ a vantagem sobre o `o3` cai — indício de
@@ -132,6 +139,8 @@ limitação por largura de banda de memória quando as matrizes excedem a
 cache L3 (12 MiB), não por throughput computacional.
 
 **Observações preliminares (Clara (AMD Ryzen 5 5600G)):** Em 1000³, a microarquitetura Zen 3 atinge um pico de **34,23 GFLOPS** no alvo `fast` (superando o `o3` de 22,40 GFLOPS graças às instruções AVX2 e FMA3). Contudo, à medida que o tamanho da matriz escala para 2000³ e 4000³, o desempenho cai para **12,70 GFLOPS** e **10,10 GFLOPS**. O mesmo fenómeno de afunilamento em memória ocorre quando o volume de dados excede a capacidade da cache L3 (16 MiB).
+
+**Observações preliminares (Sthefanny (AMD Ryzen 7 5700U)):** Em 1000³, o alvo `fast` atinge **8,62 GFLOPS**, enquanto `o3` alcança **6,47 GFLOPS**. Para 2000³ e 4000³, o `fast` apresenta **6,66 GFLOPS** e **6,63 GFLOPS**, respectivamente, mantendo desempenho superior ao `o3`. A redução em relação ao desempenho observado para a matriz de 1000³ indica que o aumento do volume de dados também afeta o desempenho nessa máquina.
 
 ---
 
@@ -252,14 +261,72 @@ mulss   xmm0, DWORD PTR -268[rbp]       # aik * brow[j] (aik lido da pilha)
 addss   xmm0, xmm1                      # crow[j] + (aik * brow[j])
 movss   DWORD PTR [rax], xmm0           # Grava o resultado em crow[j]
 add     QWORD PTR -240[rbp], 1          # j++ (atualiza o contador na pilha)
+```
 
 ### 4.3 Máquina da Sthefanny
 
-> TODO
+Artefatos gerados em `maquinas/Sthefanny/asm/`:
+
+- `asm_base_Sthefanny.s` / `asm_fast_Sthefanny.s` (objdump com sintaxe Intel)
+- `asm_base_anotado_Sthefanny.s` / `asm_fast_anotado_Sthefanny.s` (GCC `-S -fverbose-asm`)
+
+#### Evidências objetivas no binário `matmul_fast`:
+
+- Uso dos registradores **YMM de 256 bits**, incluindo `ymm0`, `ymm2` até `ymm15`, indicando processamento vetorial de **8 floats por instrução**.
+- Presença de instruções `vfmadd213ps`, correspondentes a operações **FMA (Fused Multiply-Add)** sobre valores `float`.
+- Uso de instruções `vmovups` para carregamento e armazenamento de blocos de dados nos registradores `ymm`.
+- Na versão `matmul_base`, não foram identificadas instruções vetoriais `ymm` ou `zmm` no trecho analisado, predominando operações escalares como `movss`, `mulss` e `addss`.
+
+---
+
+#### Análise do laço mais interno (`src/matmul.c:79` — `crow[j] += aik * brow[j];`)
+
+**`matmul_base` (`-O0`)** — `asm_base_anotado_Sthefanny.s`:
+
+```asm
+movss  DWORD PTR [rax],xmm0       # grava um float
+movss  xmm0,DWORD PTR [rax]       # carrega um float
+movss  DWORD PTR [rbp-0x10c],xmm0 # armazena o valor na pilha
+movss  xmm1,DWORD PTR [rax]       # carrega um float
+movss  xmm0,DWORD PTR [rax]       # carrega outro float
+movss  DWORD PTR [rax],xmm0       # grava o resultado
+```
+
+O código da versão base trabalha de forma escalar, processando um valor `float` por vez. Também aparecem acessos a posições relativas a `rbp`, indicando o uso da memória de pilha para armazenamento e recuperação de valores durante a execução.
+
+**`matmul_fast` (`-O3 -march=native -ffast-math -funroll-loops`)** — `asm_fast_anotado_Sthefanny.s`:
+
+```asm
+vmovups ymm0,YMMWORD PTR [rdx]                  # carrega 8 floats
+vmovups YMMWORD PTR [rax],ymm0                  # armazena 8 floats
+vfmadd213ps ymm0,ymm5,YMMWORD PTR [rax]         # FMA vetorial
+vfmadd213ps ymm3,ymm5,YMMWORD PTR [rax+r12*1]   # FMA vetorial
+vfmadd213ps ymm2,ymm5,YMMWORD PTR [rax+r12*1]   # FMA vetorial
+vfmadd213ps ymm7,ymm5,YMMWORD PTR [rax+r12*1]   # FMA vetorial
+```
+
+**Análise da ação do otimizador:**
+
+1. **Operações escalares vs. vetoriais:** na versão `base`, as instruções `movss` trabalham com valores individuais de ponto flutuante. Na versão `fast`, os registradores `ymm` permitem trabalhar com **8 floats simultaneamente**.
+
+2. **Vetorização SIMD:** as instruções `vmovups` carregam e armazenam blocos de **256 bits**, correspondentes a 8 valores `float` de 32 bits.
+
+3. **Fusão FMA:** as instruções `vfmadd213ps` combinam multiplicação e adição em uma única instrução vetorial, reduzindo o número de instruções necessárias para realizar o cálculo.
+
+4. **Maior aproveitamento dos registradores:** a versão otimizada utiliza diversos registradores `ymm`, de `ymm0` até `ymm15` no trecho analisado, permitindo manter vários blocos de dados em registradores durante o cálculo.
+
+5. **Acessos à memória:** apesar das otimizações, a versão `fast` continua realizando operações de carga e armazenamento. A diferença está principalmente na quantidade de dados processados em cada operação e na utilização de instruções vetoriais.
+
+**Conclusão quantitativa:** a otimização transforma o núcleo computacional de operações predominantemente escalares, observadas na versão `base`, em operações vetoriais com registradores `ymm` e instruções FMA na versão `fast`. Essa diferença é acompanhada pelo aumento do desempenho medido: em `1000³`, a versão `base` alcança aproximadamente **0,47 GFLOPS**, enquanto a versão `fast` chega a **8,62 GFLOPS**. Em `2000³`, os valores são **0,47** e **6,66 GFLOPS**, e em `4000³`, **0,48** e **6,63 GFLOPS**, respectivamente.
 
 ---
 
 ## 5. Conclusão
 
-> **TODO:** discussão cruzada do impacto de `-march=native` nas três
-> microarquiteturas distintas e da relação E/S vs. computação.
+A análise realizada permitiu observar, de forma prática, o impacto das otimizações de compilação no desempenho da multiplicação de matrizes. Os resultados de GFLOPS mostraram diferenças significativas entre a versão base, compilada sem otimizações, e a versão `fast`, compilada com `-O3 -march=native -ffast-math -funroll-loops`.
+
+A análise do código de máquina confirmou que essas diferenças de desempenho estão relacionadas principalmente à vetorização SIMD, ao uso de registradores `ymm`, às instruções FMA e ao desenrolamento de laços. Enquanto as versões base apresentam operações escalares e maior quantidade de acessos à memória, as versões otimizadas processam vários valores simultaneamente e reduzem o overhead das operações.
+
+Também foi possível observar que o aumento do tamanho das matrizes modifica o comportamento do desempenho. Embora as versões otimizadas apresentem ganhos expressivos para matrizes menores, esse ganho diminui para matrizes maiores, indicando a influência dos acessos à memória e da hierarquia de cache no desempenho.
+
+Assim, o experimento demonstra que a otimização do compilador não consiste apenas em reduzir a quantidade de instruções, mas em transformar a forma como o processador executa o algoritmo, explorando recursos da arquitetura da máquina. A comparação entre as três máquinas também evidencia que os resultados dependem das características específicas de cada processador e de sua capacidade de explorar essas otimizações.
