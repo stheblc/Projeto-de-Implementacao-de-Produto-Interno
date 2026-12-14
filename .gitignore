@@ -5,9 +5,20 @@
 /matmul_o2
 /matmul_o3
 /matmul_fast
+/matmul_cache
+/matmul_omp
+/matmul_mpi
 
 *.bin
 *.csv
 !maquinas/*/benchmark_*.csv
+!maquinas/*/parallel_benchmark_*.csv
+!maquinas/*/mpi_benchmark_*.csv
+!maquinas/*/mpi3_hosts_*.csv
+!maquinas/*/omp_scale_*.csv
+!maquinas/*/stats*.csv
 
 .bench_data/
+.bench_par_data/
+.bench_mpi_data/
+.smoke/
