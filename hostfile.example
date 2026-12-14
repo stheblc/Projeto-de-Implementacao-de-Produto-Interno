@@ -1,0 +1,14 @@
+# Exemplo de hostfile OpenMPI para a Variação 3 (>= 3 hospedeiros/VMs).
+#
+# Formato: uma linha por nó, com o número de slots (processos) daquele nó.
+#  - O primeiro nó listado é o rank 0 (nó "mestre"/coordenador).
+#  - Todos os nós precisam do mesmo binário (matmul_mpi) e dos mesmos
+#    arquivos .bin, acessíveis pelo MESMO caminho (NFS ou cópia idêntica).
+#  - SSH sem senha entre os nós é obrigatório (ver docs/mpi_setup.md).
+#
+# Renomeie este arquivo para "hostfile" (ou passe --hostfile hostfile) e
+# preencha com os hostnames/IPs reais das suas VMs.
+
+node1 slots=4
+node2 slots=4
+node3 slots=4
