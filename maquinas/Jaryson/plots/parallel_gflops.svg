@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="660" font-family="sans-serif">
+<text x="90" y="28" font-size="14" font-weight="bold">GFLOPS_mean por M=1000 (variacao)</text>
+<line x1="90" y1="260" x2="800" y2="260" stroke="#333" stroke-width="1"/>
+<rect x="75.0" y="257.5" width="90.0" height="2.5" fill="#4c72b0"/>
+<line x1="120.0" y1="257.4" x2="120.0" y2="257.6" stroke="#333" stroke-width="1.5"/>
+<text x="120.0" y="235.5" font-size="11" text-anchor="middle">1.47</text>
+<text x="120.0" y="276" font-size="11" text-anchor="middle">base</text>
+<rect x="305.0" y="209.1" width="90.0" height="50.9" fill="#dd8452"/>
+<line x1="350.0" y1="207.0" x2="350.0" y2="211.2" stroke="#333" stroke-width="1.5"/>
+<text x="350.0" y="187.1" font-size="11" text-anchor="middle">29.80</text>
+<text x="350.0" y="276" font-size="11" text-anchor="middle">cache</text>
+<rect x="535.0" y="193.5" width="90.0" height="66.5" fill="#55a868"/>
+<line x1="580.0" y1="190.7" x2="580.0" y2="196.3" stroke="#333" stroke-width="1.5"/>
+<text x="580.0" y="171.5" font-size="11" text-anchor="middle">38.96</text>
+<text x="580.0" y="276" font-size="11" text-anchor="middle">omp</text>
+<text x="90" y="328" font-size="14" font-weight="bold">GFLOPS_mean por M=2000 (variacao)</text>
+<line x1="90" y1="560" x2="800" y2="560" stroke="#333" stroke-width="1"/>
+<rect x="75.0" y="557.2" width="90.0" height="2.8" fill="#4c72b0"/>
+<line x1="120.0" y1="557.1" x2="120.0" y2="557.3" stroke="#333" stroke-width="1.5"/>
+<text x="120.0" y="535.2" font-size="11" text-anchor="middle">1.63</text>
+<text x="120.0" y="576" font-size="11" text-anchor="middle">base</text>
+<rect x="305.0" y="501.5" width="90.0" height="58.5" fill="#dd8452"/>
+<line x1="350.0" y1="500.0" x2="350.0" y2="503.0" stroke="#333" stroke-width="1.5"/>
+<text x="350.0" y="479.5" font-size="11" text-anchor="middle">34.26</text>
+<text x="350.0" y="576" font-size="11" text-anchor="middle">cache</text>
+<rect x="535.0" y="340.0" width="90.0" height="220.0" fill="#55a868"/>
+<line x1="580.0" y1="335.7" x2="580.0" y2="344.3" stroke="#333" stroke-width="1.5"/>
+<text x="580.0" y="318.0" font-size="11" text-anchor="middle">128.85</text>
+<text x="580.0" y="576" font-size="11" text-anchor="middle">omp</text>
+</svg>
