@@ -58,7 +58,44 @@ gcc -O0 -S -masm=intel -fverbose-asm src/matmul.c -o maquinas/<integrante>/asm/a
 gcc -O3 -march=native -ffast-math -funroll-loops -S -masm=intel -fverbose-asm src/matmul.c -o maquinas/<integrante>/asm/asm_fast_anotado_<integrante>.s
 ```
 
-## 4. Commitar os artefatos gerados
+## 4. Variações de paralelismo (cache / OpenMP / OpenMPI)
+
+Pré-requisito adicional para o MPI:
+
+```bash
+sudo apt-get install -y openmpi-bin libopenmpi-dev
+```
+
+Compilar tudo (inclui `matmul_cache`, `matmul_omp`, `matmul_mpi`):
+
+```bash
+make all
+```
+
+### Benchmark com 35 repetições (cache + OpenMP + base)
+
+```bash
+./run_parallel_benchmark.sh <integrante> 35 1000 2000
+python3 tools/stats.py maquinas/<integrante>/parallel_benchmark_<integrante>.csv \
+    --group variacao,M,K,N --out maquinas/<integrante>/stats_<integrante>.csv
+```
+
+### Benchmark OpenMPI (single-node ou cluster)
+
+```bash
+# single-node (prova de conceito), lista de nº de processos
+NP_MPI="1 2 4 8" ./run_mpi_benchmark.sh <integrante> 35 1000 2000
+
+# >= 3 hospedeiros (VMs) — ver docs/mpi_setup.md e hostfile.example
+./run_mpi_benchmark.sh <integrante> 35 1000 2000 4000 --hostfile hostfile
+
+python3 tools/stats.py maquinas/<integrante>/mpi_benchmark_<integrante>.csv \
+    --group variacao,M,K,N,NP --out maquinas/<integrante>/stats_mpi_<integrante>.csv
+```
+
+Gráficos SVG (barras + IC 95%): `python3 tools/plot.py <stats.csv> <saida.svg> ...`.
+
+## 5. Commitar os artefatos gerados
 
 ```bash
 git add maquinas/<integrante>/

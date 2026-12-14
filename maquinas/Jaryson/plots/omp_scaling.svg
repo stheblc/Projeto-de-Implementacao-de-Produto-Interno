@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="660" font-family="sans-serif">
+<text x="90" y="28" font-size="14" font-weight="bold">GFLOPS_mean por M=1000 (THREADS)</text>
+<line x1="90" y1="260" x2="800" y2="260" stroke="#333" stroke-width="1"/>
+<rect x="78.6" y="194.3" width="82.8" height="65.7" fill="#4c72b0"/>
+<line x1="120.0" y1="192.4" x2="120.0" y2="196.2" stroke="#333" stroke-width="1.5"/>
+<text x="120.0" y="172.3" font-size="11" text-anchor="middle">37.14</text>
+<text x="120.0" y="276" font-size="11" text-anchor="middle">1</text>
+<rect x="216.6" y="183.8" width="82.8" height="76.2" fill="#dd8452"/>
+<line x1="258.0" y1="178.9" x2="258.0" y2="188.7" stroke="#333" stroke-width="1.5"/>
+<text x="258.0" y="161.8" font-size="11" text-anchor="middle">43.09</text>
+<text x="258.0" y="276" font-size="11" text-anchor="middle">12</text>
+<rect x="354.6" y="169.7" width="82.8" height="90.3" fill="#55a868"/>
+<line x1="396.0" y1="166.1" x2="396.0" y2="173.2" stroke="#333" stroke-width="1.5"/>
+<text x="396.0" y="147.7" font-size="11" text-anchor="middle">51.07</text>
+<text x="396.0" y="276" font-size="11" text-anchor="middle">2</text>
+<rect x="492.6" y="168.1" width="82.8" height="91.9" fill="#c44e52"/>
+<line x1="534.0" y1="160.9" x2="534.0" y2="175.2" stroke="#333" stroke-width="1.5"/>
+<text x="534.0" y="146.1" font-size="11" text-anchor="middle">51.98</text>
+<text x="534.0" y="276" font-size="11" text-anchor="middle">4</text>
+<rect x="630.6" y="165.0" width="82.8" height="95.0" fill="#8172b3"/>
+<line x1="672.0" y1="157.0" x2="672.0" y2="173.1" stroke="#333" stroke-width="1.5"/>
+<text x="672.0" y="143.0" font-size="11" text-anchor="middle">53.68</text>
+<text x="672.0" y="276" font-size="11" text-anchor="middle">8</text>
+<text x="90" y="328" font-size="14" font-weight="bold">GFLOPS_mean por M=2000 (THREADS)</text>
+<line x1="90" y1="560" x2="800" y2="560" stroke="#333" stroke-width="1"/>
+<rect x="78.6" y="494.5" width="82.8" height="65.5" fill="#4c72b0"/>
+<line x1="120.0" y1="493.6" x2="120.0" y2="495.4" stroke="#333" stroke-width="1.5"/>
+<text x="120.0" y="472.5" font-size="11" text-anchor="middle">37.04</text>
+<text x="120.0" y="576" font-size="11" text-anchor="middle">1</text>
+<rect x="216.6" y="340.0" width="82.8" height="220.0" fill="#dd8452"/>
+<line x1="258.0" y1="333.9" x2="258.0" y2="346.1" stroke="#333" stroke-width="1.5"/>
+<text x="258.0" y="318.0" font-size="11" text-anchor="middle">124.37</text>
+<text x="258.0" y="576" font-size="11" text-anchor="middle">12</text>
+<rect x="354.6" y="451.8" width="82.8" height="108.2" fill="#55a868"/>
+<line x1="396.0" y1="449.8" x2="396.0" y2="453.9" stroke="#333" stroke-width="1.5"/>
+<text x="396.0" y="429.8" font-size="11" text-anchor="middle">61.14</text>
+<text x="396.0" y="576" font-size="11" text-anchor="middle">2</text>
+<rect x="492.6" y="414.4" width="82.8" height="145.6" fill="#c44e52"/>
+<line x1="534.0" y1="409.4" x2="534.0" y2="419.5" stroke="#333" stroke-width="1.5"/>
+<text x="534.0" y="392.4" font-size="11" text-anchor="middle">82.29</text>
+<text x="534.0" y="576" font-size="11" text-anchor="middle">4</text>
+<rect x="630.6" y="383.2" width="82.8" height="176.8" fill="#8172b3"/>
+<line x1="672.0" y1="379.1" x2="672.0" y2="387.3" stroke="#333" stroke-width="1.5"/>
+<text x="672.0" y="361.2" font-size="11" text-anchor="middle">99.95</text>
+<text x="672.0" y="576" font-size="11" text-anchor="middle">8</text>
+</svg>
